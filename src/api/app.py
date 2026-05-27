@@ -200,21 +200,36 @@ else:
     hybrid_model = st.session_state.hybrid_model
     collab_model = st.session_state.collab_model
 
-    query = st.text_input(
-        "Enter an item name or User ID",
-        placeholder="e.g. Item Name or user_id",
+    # ── Auto-suggest options for Streamlit selectbox ──────────────
+    item_titles = sorted(adapted_df["title"].dropna().astype(str).unique().tolist())
+    
+    options = []
+    if collab_model is not None and "user_id" in adapted_df.columns:
+        user_ids = sorted(adapted_df["user_id"].dropna().astype(str).unique().tolist())
+        user_options = [f"User: {uid}" for uid in user_ids]
+        options.extend(user_options)
+        
+    options.extend(item_titles)
+
+    query = st.selectbox(
+        "Search and select an item or User ID",
+        options=options,
+        index=None,
+        placeholder="Type to search for an item or User ID...",
     )
 
     submitted = st.button("🚀 Get Recommendations", width='content')
 
     if submitted:
-        if not query.strip():
-            st.warning("Please enter an item name or User ID.")
+        if not query:
+            st.warning("Please select an item name or User ID from the dropdown.")
         else:
-            query = query.strip()
-
             # ── Determine input type: User ID or item name ────────────────
-            is_user_id = query in adapted_df["user_id"].astype(str).values
+            is_user_id = query.startswith("User: ")
+            
+            # Clean query for processing
+            if is_user_id:
+                query = query.replace("User: ", "", 1)
 
             try:
                 if is_user_id and collab_model is not None:
